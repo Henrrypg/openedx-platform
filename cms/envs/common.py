@@ -1010,6 +1010,19 @@ XBLOCK_MIXINS = (
 #     For example: `XBLOCK_EXTRA_MIXINS = ('my_custom_package.my_module.MyCustomMixin',)`
 XBLOCK_EXTRA_MIXINS = ()
 
+# .. setting_name: XBLOCK_EXTRA_SERVICES
+# .. setting_default: {}
+# .. setting_description: A dictionary mapping XBlock service names to dotted Python paths of
+#     factory callables. Each factory is called with keyword arguments ``block`` (the XBlock
+#     instance requesting the service) and ``runtime`` (the XBlockRuntime instance), and must
+#     return the service object. This allows plugins to register new XBlock services without
+#     monkey-patching the runtime.
+#     For example:
+#       XBLOCK_EXTRA_SERVICES = {
+#           "my_service": "my_plugin.xblock_service.MyServiceFactory",
+#       }
+XBLOCK_EXTRA_SERVICES = {}
+
 # Paths to wrapper methods which should be applied to every XBlock's FieldData.
 XBLOCK_FIELD_DATA_WRAPPERS = ()
 

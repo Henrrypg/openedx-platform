@@ -10,9 +10,11 @@ from common.djangoapps.student.models import anonymous_id_for_user
 from completion.waffle import ENABLE_COMPLETION_TRACKING_SWITCH
 from completion.models import BlockCompletion
 from completion.services import CompletionService
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
+from django.utils.module_loading import import_string
 from eventtracking import tracker
 from opaque_keys.edx.keys import UsageKeyV2, LearningContextKey
 from web_fragments.fragment import Fragment
@@ -271,6 +273,16 @@ class XBlockRuntime(RuntimeShim, Runtime):
         Return a service, or None.
         Services are objects implementing arbitrary other interfaces.
         """
+        # Check for extra services registered via XBLOCK_EXTRA_SERVICES setting
+        # *before* the declaration check.  This mirrors the XBLOCK_EXTRA_MIXINS
+        # precedent and allows plugins to register XBlock services without
+        # monkey-patching the runtime.  Checking early means XBlocks do not need
+        # to declare @XBlock.wants / @XBlock.needs for plugin-provided services.
+        extra_services = getattr(settings, 'XBLOCK_EXTRA_SERVICES', {})
+        if service_name in extra_services:
+            factory = import_string(extra_services[service_name])
+            return factory(block=block, runtime=self)
+
         # TODO: Do these declarations actually help with anything? Maybe this check should
         # be removed from here and from XBlock.runtime
         declaration = block.service_declaration(service_name)

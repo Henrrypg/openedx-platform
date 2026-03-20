@@ -11,6 +11,7 @@ from functools import partial
 import yaml
 
 from django.conf import settings
+from django.utils.module_loading import import_string
 from lxml import etree
 from opaque_keys.edx.asides import AsideDefinitionKeyV2, AsideUsageKeyV2
 from opaque_keys.edx.keys import UsageKey
@@ -1501,6 +1502,14 @@ class DescriptorSystem(MetricsMixin, ConfigurableFragmentWrapper, ModuleSystemSh
         Returns:
             An object implementing the requested service, or None.
         """
+        # Check for extra services registered via XBLOCK_EXTRA_SERVICES setting.
+        # This mirrors the XBLOCK_EXTRA_MIXINS precedent and allows plugins to
+        # register XBlock services without monkey-patching the runtime.
+        extra_services = getattr(settings, 'XBLOCK_EXTRA_SERVICES', {})
+        if service_name in extra_services:
+            factory = import_string(extra_services[service_name])
+            return factory(block=block, runtime=self)
+
         # Getting the service from parent module. making sure of block service declarations.
         service = super().service(block=block, service_name=service_name)
         # Passing the block to service if it is callable e.g. XBlockI18nService. It is the responsibility of calling
